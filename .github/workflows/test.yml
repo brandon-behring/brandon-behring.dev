@@ -1,10 +1,12 @@
 name: Test
 
-# PR-gate by design (#36): every change reaches main via a squash-merged PR that
-# was tested here, so we deliberately don't re-run on push to main. Manual runs
-# via workflow_dispatch.
+# Runs on every pull request, and again on every push to main: deploy.yml calls
+# this workflow (workflow_call) and its deploy job waits for it, so a commit
+# pushed straight to main is tested before it ships. Manual runs via
+# workflow_dispatch.
 on:
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -13,6 +15,10 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    # A normal run takes about a minute. The browser install pulls apt packages, and
+    # a slow mirror has stretched it past ten minutes; fail then, so a deploy that
+    # waits on this job is never held for hours. Re-run the job to retry.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

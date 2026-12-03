@@ -10,7 +10,41 @@ permissions:
   actions: read
   pull-requests: write   # required by the deploy-workflows reusable @v2.0.2 (preview-comment step)
 
+# One production deploy at a time. A deploy that has started is never cancelled;
+# if several pushes queue up behind it, only the newest waits.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
+  # The verify-suite gates the deploy: a push to main ships only if it passes.
+  e2e:
+    uses: ./.github/workflows/test.yml
+
   deploy:
+    needs: e2e
     uses: brandon-behring/deploy-workflows/.github/workflows/deploy-astro-worker.yml@v2.0.2
     secrets: inherit
+
+  # After the deploy, a path that does not exist must return status 404 with this
+  # site's 404 page as its body (wrangler.jsonc: assets.not_found_handling). The
+  # body is recognised by the site header's markup, not by the page's wording.
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: A missing path returns the site's 404 page
+        run: |
+          url="https://brandon-behring.dev/__no-such-page-${GITHUB_RUN_ID}/"
+          for attempt in 1 2 3 4 5 6; do
+            : > body.html
+            status="$(curl -sS -o body.html -w '%{http_code}' "$url")" || status="curl-failed"
+            bytes="$(wc -c < body.html)"
+            echo "attempt ${attempt}: status=${status} body=${bytes} bytes"
+            if [ "$status" = "404" ] && grep -q 'class="site-header"' body.html; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::${url} must return status 404 with the site's 404 page (a body containing the site header); last status=${status}, body=${bytes} bytes"
+          exit 1
