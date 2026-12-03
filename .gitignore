@@ -10,6 +10,7 @@ dist/
 .idea/
 .playwright-mcp/
 .claude/.last-review
+.claude/reviews/
 
 # Playwright verify-suite (#36)
 test-results/

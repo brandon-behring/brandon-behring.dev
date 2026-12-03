@@ -3,7 +3,7 @@ name: independent-review
 description: Fan out fresh-context independent-reviewer subagents over an artifact and surface ONLY their distilled verdicts + proposed fixes. Use PROACTIVELY before committing substantive content/code changes, and whenever the user asks to "review", "audit", "verify the claims", "check for drift", or "independently check" something. This is the ambient review the pre-commit hook expects — running it writes the review marker that clears the commit gate.
 effort: medium
 argument-hint: [artifact-or-scope to review]
-allowed-tools: Agent, TaskCreate, TaskUpdate, TaskList, Read, Grep, Glob, Bash, Write
+allowed-tools: Agent, Read, Grep, Glob, Bash, Write
 ---
 
 # Independent Review — fan out, collect verdicts only
@@ -24,7 +24,10 @@ checklist. Keep it to **1–4 reviewers**. Typical shards:
   doc **snapshot a cross-repo fact** (a version, release status, or open-issue-number)
   instead of pointing to the board / the repo? Is `CURRENT_WORK.md` current (no
   left-behind "in progress" after merge)? Do `docs/roadmap.md` claims match
-  `src/data/projects.json` + live `gh issue list`? (See `docs/DOC-CONVENTIONS.md`.)
+  `src/data/projects.json` + live `gh issue list`? Does any doc state the site's
+  **identity or lead** differently from the live homepage `<h1>`
+  (`src/pages/index.astro`, rendered at <https://brandon-behring.dev>)? The h1 is the
+  reference; a doc that disagrees with it is the drift. (See `docs/DOC-CONVENTIONS.md`.)
 - **Diff review** — the `git diff`. Checklist: correctness, false claims,
   broken links/refs introduced, overclaim in copy.
 - **Claim/link review** — external claims in changed `projects.json` entries.
@@ -37,11 +40,12 @@ checklist. Keep it to **1–4 reviewers**. Typical shards:
   in the always-on layer (not the full §4b multi-voice/hostile-lens protocol). For substantive /
   strategic / public PRs, still **also** run the full `/adversarial-review` (3-voice) before merge.
 
-## 2. Create durable task records FIRST (mandatory)
+## 2. List the shards FIRST (mandatory)
 
-Before launching anything, `TaskCreate` one task per shard (subject + the exact
-checklist). This is the contract `/check-delegated` reads; without it the work
-is invisible after compaction. `TaskUpdate` each to `in_progress` as you launch.
+Before launching anything, state the shard list in your reply: one line per shard
+(the artifact + the exact checklist). The review record written in §6 repeats this
+list with each shard's verdict, so the run stays readable after compaction. Each
+reviewer reports back when its agent completes.
 
 ## 3. Fan out — isolation IN
 
@@ -103,10 +107,11 @@ included) unless the user says so.
 
 ## 6. Record + clear the gate
 
-- `TaskUpdate` each task to `completed`.
-- Write a session log `docs/sessions/<YYYY-MM-DD>--<topic>-review.md` mirroring
-  `docs/sessions/2026-05-25--projects-audit.md` (Driver → Method → Findings table
-  → Edits applied → Edits NOT applied → Open follow-ups → Reference).
+- Write the review record to `.claude/reviews/<YYYY-MM-DD>--<topic>.md` (create the
+  directory if needed; it is gitignored, so the record stays local). Sections:
+  Driver → Shards (each with its verdict) → Findings table → Edits applied →
+  Edits NOT applied → Open follow-ups.
+- Put **one verdict line** in the PR body, for example
+  `Independent review: 2 shards, PASS; 1 fix applied, 0 open.`
 - Write the marker so the pre-commit hook clears:
   `printf '%s\n' "$(date -u +%FT%TZ)" > .claude/.last-review`
-- Point the user at `/check-delegated` for the full per-task drill-down.

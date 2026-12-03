@@ -99,9 +99,8 @@ with `secrets: inherit`. That workflow runs `npm ci` + `npm run build` +
   consistency** breaks (on the 2026-06-23 long-term-plan PR #53 the adversarial pass caught 5
   such issues two verify-mode layers had cleared →
   [`docs/sessions/2026-06-23--longterm-plan-audit.md`](../docs/sessions/2026-06-23--longterm-plan-audit.md), ships with #53).
-- The skill records each run as `docs/sessions/<date>--<topic>-review.md`
-  (process-as-artifact). See `~/.claude/plans/i-want-to-improve-functional-owl.md`
-  for the full design.
+- The skill records each run in `.claude/reviews/<date>--<topic>.md` (gitignored,
+  local). The one verdict line it puts in the PR body is the public trace.
 
 ## Known foot-guns
 
