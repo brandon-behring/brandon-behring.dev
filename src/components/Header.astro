@@ -32,13 +32,29 @@ function isActive(item: { href: string; match: string }): boolean {
     <a href="/" class="brand">Brandon Behring</a>
     {variant === "full" ? (
       <nav aria-label="Site navigation" class="site-nav">
-        {/* CSS-only disclosure: inline row on desktop, hamburger dropdown on mobile (no JS). */}
+        {/* No JS. The same items are rendered twice and CSS shows exactly one copy:
+            the inline row at or above the breakpoint, the disclosure below it.
+            The row cannot live inside <details>: a closed <details> hides its
+            content whatever `display` the content is given. */}
+        <ul class="nav-list nav-inline">
+          {navItems.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class:list={[{ active: isActive(item) }]}
+                aria-current={isActive(item) ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
         <details class="nav-disclosure">
           <summary class="nav-toggle">
             <span class="nav-toggle-bars" aria-hidden="true"></span>
             <span class="nav-toggle-label">Menu</span>
           </summary>
-          <ul class="nav-list">
+          <ul class="nav-list nav-dropdown">
             {navItems.map((item) => (
               <li>
                 <a
@@ -81,6 +97,7 @@ function isActive(item: { href: string; match: string }): boolean {
     font-size: 1.1rem;
     color: var(--color-text);
     text-decoration: none;
+    white-space: nowrap;
   }
   .brand:hover {
     text-decoration: underline;
@@ -138,8 +155,10 @@ function isActive(item: { href: string; match: string }): boolean {
     font-family: var(--font-sans);
     font-size: 0.95rem;
   }
-  .nav-disclosure:not([open]) .nav-list { display: none; }
-  .nav-disclosure[open] .nav-list {
+  /* Narrow screens: the inline row is off; the disclosure holds the list. */
+  .nav-inline { display: none; }
+  .nav-disclosure:not([open]) .nav-dropdown { display: none; }
+  .nav-disclosure[open] .nav-dropdown {
     display: flex;
     flex-direction: column;
     gap: 0.8rem;
@@ -160,6 +179,7 @@ function isActive(item: { href: string; match: string }): boolean {
     text-decoration: none;
     padding: 0.25rem 0;
     border-bottom: 2px solid transparent;
+    white-space: nowrap;
     transition: color 0.15s ease, border-color 0.15s ease;
   }
   nav a:hover,
@@ -169,22 +189,19 @@ function isActive(item: { href: string; match: string }): boolean {
     border-bottom-color: var(--color-accent);
   }
 
-  /* --- Desktop: drop the hamburger, show an inline row --- */
-  @media (min-width: 820px) {
-    .nav-toggle { display: none; }
-    /* Match the (0,3,0) specificity of the mobile `:not([open])` hide rule and
-       come later in source order, so the inline desktop row always wins. */
-    .nav-disclosure:not([open]) .nav-list,
-    .nav-disclosure[open] .nav-list {
+  /* --- Wide screens: drop the disclosure, show the inline row ---
+     940px is the smallest round width at which the name and every item fit on
+     one row in the widest fallback font measured, beside a 17px classic
+     scrollbar. Needed width (name + items + padding + gap), measured 2026-12-03:
+     Roboto 818px, Liberation Sans 827px, Noto Sans 856px, DejaVu Sans 903px,
+     Verdana 920px. e2e/nav.spec.ts reads the breakpoint from this query, so
+     keep exactly one min-width query in this file. */
+  @media (min-width: 940px) {
+    .nav-disclosure { display: none; }
+    .nav-inline {
       display: flex;
       flex-direction: row;
       gap: 1.25rem;
-      position: static;
-      min-width: 0;
-      background: none;
-      border: 0;
-      box-shadow: none;
-      padding: 0;
     }
   }
 

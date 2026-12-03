@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4321;
 const baseURL = `http://localhost:${PORT}`;
 
-// #36 pilot — verify-suite for this site (smoke + demos + contrast). Runs against
+// #36 pilot — verify-suite for this site (smoke + demos + contrast + nav). Runs against
 // the real built artifact (build → preview), light + dark schemes.
 export default defineConfig({
   testDir: './e2e',

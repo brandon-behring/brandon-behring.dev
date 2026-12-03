@@ -32,7 +32,9 @@ these docs (see [`docs/DOC-CONVENTIONS.md`](../docs/DOC-CONVENTIONS.md)).
 - `dist/` — Astro build output (gitignored)
 - `.astro/` — Astro cache (gitignored)
 - `.wrangler/` — wrangler local state (gitignored)
-- `.github/workflows/deploy.yml` — 10-line caller of the reusable workflow
+- `.github/workflows/deploy.yml` — runs the tests, then calls the reusable deploy
+  workflow, then checks the live 404 page
+- `.github/workflows/test.yml` — the Playwright suite (pull requests, and called by `deploy.yml`)
 - `wrangler.jsonc` — Cloudflare Worker config (Static Assets)
 - `CURRENT_WORK.md` / `CHANGELOG.md` — 30-sec resume + shipped-history index (root)
 - `docs/` — `roadmap.md` (site forward plan), `website-decision-map.md` (strategy),
@@ -44,7 +46,7 @@ these docs (see [`docs/DOC-CONVENTIONS.md`](../docs/DOC-CONVENTIONS.md)).
 - `npm run dev` — Astro dev server (Vite, HMR)
 - `npm run build` — production build to `dist/`
 - `npm run preview` — preview built site locally (Vite preview)
-- `npm run test:e2e` — Playwright verify-suite (smoke + demos + contrast,
+- `npm run test:e2e` — Playwright verify-suite (smoke + demos + contrast + nav,
   light + dark; #36 pilot — builds + previews, then runs the specs in `e2e/`)
 - `npm run dev:cf` — local preview using the actual Cloudflare Workers
   runtime (`wrangler dev`)
@@ -53,11 +55,18 @@ these docs (see [`docs/DOC-CONVENTIONS.md`](../docs/DOC-CONVENTIONS.md)).
 
 ## Deploy
 
-Pushes to `main` trigger `.github/workflows/deploy.yml`, which calls the
-reusable workflow at
-[`brandon-behring/deploy-workflows`](https://github.com/brandon-behring/deploy-workflows)
-with `secrets: inherit`. That workflow runs `npm ci` + `npm run build` +
-`wrangler deploy`. No manual step.
+Pushes to `main` trigger `.github/workflows/deploy.yml`. It runs three jobs in order:
+
+1. `e2e` — the Playwright suite (`test.yml`). A failure stops the deploy.
+2. `deploy` — the reusable workflow at
+   [`brandon-behring/deploy-workflows`](https://github.com/brandon-behring/deploy-workflows)
+   with `secrets: inherit`: `npm ci` + `npm run build` + `wrangler deploy`.
+3. `verify` — fetches a path that does not exist on production and fails unless the
+   status is 404 and the body is one of this site's pages (it contains the site header).
+
+No manual step. Deploys run one at a time (`concurrency: deploy-production`).
+**Rollback:** a revert PR, or Cloudflare dashboard → Workers → `brandon-behring` →
+Deployments → Rollback.
 
 - Worker name: `brandon-behring`
 - Workers.dev preview URL: <https://brandon-behring.brandon-m-behring.workers.dev>
